@@ -1,11 +1,22 @@
-import { LoaderCircle } from 'lucide-react'
+'use client';
 
-function LoadingOverlay() {
-  return <div className="loading-wrapper" role="status" aria-live="polite">
-    <div className="loading-shadow-wrapper bg-white">
-    <div className="loading-shadow"><LoaderCircle className="loading-animation size-10 text-[#663820]" aria-hidden="true" />
-    <p className="loading-title">Preparing your book</p>
-    </div></div></div>
-}
+import React from 'react';
+import { Loader2 } from 'lucide-react';
 
-export default LoadingOverlay
+const LoadingOverlay = () => {
+    return (
+        <div className="loading-wrapper">
+            <div className="loading-shadow-wrapper bg-white shadow-soft-lg">
+                <div className="loading-shadow">
+                    <Loader2 className="loading-animation w-12 h-12 text-[#663820]" />
+                    <h2 className="loading-title">Synthesizing Your Book</h2>
+                    <p className="text-[#777] text-center max-w-xs">
+                        Please wait while we process your PDF and prepare your interactive literary experience.
+                    </p>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default LoadingOverlay;

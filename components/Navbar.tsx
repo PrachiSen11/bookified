@@ -1,22 +1,22 @@
-'use client'
-import Link from 'next/link';
-import Image from 'next/image';
-import {usePathname} from "next/navigation";
-import { Show, SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs";
-import {cn} from "@/lib/utils";
+'use client';
 
+import Link from "next/link";
+import Image from "next/image";
+import {usePathname} from "next/navigation";
+import { Show, SignInButton, UserButton, useUser } from "@clerk/nextjs";
+import {cn} from "@/lib/utils";
 
 const navItems = [
     { label: "Library", href: "/" },
     { label: "Add New", href: "/books/new" },
-   
+    { label: "Pricing", href: "/subscriptions" },
 ]
+
 const Navbar = () => {
-         const pathName = usePathname();
-         const {user} = useUser();
-       
+    const pathName = usePathname();
+    const { user } = useUser();
+
     return (
-    
         <header className="w-full fixed z-50 bg-(--bg-primary)">
             <div className="wrapper navbar-height py-4 flex justify-between items-center">
                 <Link href="/" className="flex gap-0.5 items-center">
@@ -34,40 +34,27 @@ const Navbar = () => {
                             </Link>
                         )
                     })}
+
                     <div className="flex gap-7.5 items-center">
                         <Show when="signed-out">
-                        <SignInButton mode="modal">
-                           <div className="nav-user-link">
-                            <button type="button" className="nav-link-base text-black hover:opacity-70">
-                                Sign in
-                            </button>
-                           </div>
-                           
-                        </SignInButton>
-                        <SignUpButton mode="modal">
-                            <button type="button" className="rounded-full bg-black px-4 py-2 text-sm text-white hover:opacity-80">
-                                Sign up
-                            </button>
-                        </SignUpButton>
-                    </Show>
-                    <Show when="signed-in">
-                        <div className="flex items-center gap-3">
-                            <UserButton />
-                            {user?.firstName && (
-                                <Link href="/subscriptions" className="nav-user-name">
-                                    {user.firstName}
-                                </Link>
-                            )}
-                            
-                        </div>
-                    </Show>
+                            <SignInButton mode="modal" />
+                        </Show>
+                        <Show when="signed-in">
+                            <div className="nav-user-link">
+                                <UserButton />
+                                {user?.firstName && (
+                                    <Link href="/subscriptions" className="nav-user-name">
+                                        {user.firstName}
+                                    </Link>
+                                )}
+                            </div>
+                        </Show>
                     </div>
-                    
-                          </nav>
-                </div>
+                </nav>
+            </div>
         </header>
     )
 }
 
-export default Navbar;
+export default Navbar
         

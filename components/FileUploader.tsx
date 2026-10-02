@@ -1,17 +1,94 @@
-'use client'
+'use client';
 
-import type { LucideIcon } from 'lucide-react'
-import { X } from 'lucide-react'
-import type { Control, FieldPath } from 'react-hook-form'
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import type { BookUploadFormValues } from '@/types'
+import React, { useCallback, useRef } from 'react';
+import { useController, FieldValues } from 'react-hook-form';
+import { X } from 'lucide-react';
+import { FileUploadFieldProps } from '@/types';
+import { cn } from '@/lib/utils';
+import { FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 
-function FileUploader({ control, name, label, acceptTypes, icon: Icon, placeholder, hint, disabled }: { control: Control<BookUploadFormValues>; name: FieldPath<BookUploadFormValues>; label: string; acceptTypes: string[]; icon: LucideIcon; placeholder: string; hint: string; disabled?: boolean }) {
-  return <FormField control={control} name={name} render={({ field }) => {
-    const file = field.value as File | undefined
-    const inputId = `upload-${name}`
-    return <FormItem><FormLabel className="form-label">{label}</FormLabel><FormControl><div className={`upload-dropzone ${file ? 'upload-dropzone-uploaded' : ''}`}><input id={inputId} type="file" accept={acceptTypes.join(',')} className="sr-only" disabled={disabled} onChange={(event) => field.onChange(event.target.files?.[0])} />{file ? <div className="flex max-w-full items-center gap-3 px-5"><Icon className="upload-dropzone-icon mb-0 size-10 shrink-0" aria-hidden="true" /><span className="upload-dropzone-text truncate" title={file.name}>{file.name}</span><button type="button" className="upload-dropzone-remove shrink-0" aria-label={`Remove ${file.name}`} disabled={disabled} onClick={() => field.onChange(undefined)}><X className="size-5" aria-hidden="true" /></button></div> : <label htmlFor={inputId} className="flex h-full w-full cursor-pointer flex-col items-center justify-center"><Icon className="upload-dropzone-icon" aria-hidden="true" /><span className="upload-dropzone-text">{placeholder}</span><span className="upload-dropzone-hint">{hint}</span></label>}</div></FormControl><FormMessage /></FormItem>
-  }} />
-}
+const FileUploader = <T extends FieldValues>({
+    control,
+    name,
+    label,
+    acceptTypes,
+    disabled,
+    icon: Icon,
+    placeholder,
+    hint,
+}: FileUploadFieldProps<T>) => {
+    const {
+        field: { onChange, value },
+    } = useController({ name, control });
 
-export default FileUploader
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    const handleFileChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            const file = e.target.files?.[0];
+            if (file) {
+                onChange(file);
+            }
+        },
+        [onChange]
+    );
+
+    const onRemove = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
+            onChange(null);
+            if (inputRef.current) {
+                inputRef.current.value = '';
+            }
+        },
+        [onChange]
+    );
+
+    const isUploaded = !!value;
+
+    return (
+        <FormItem className="w-full">
+            <FormLabel className="form-label">{label}</FormLabel>
+            <FormControl>
+                <div
+                    className={cn(
+                        'upload-dropzone border-2 border-dashed border-[#8B7355]/20',
+                        isUploaded && 'upload-dropzone-uploaded'
+                    )}
+                    onClick={() => !disabled && inputRef.current?.click()}
+                >
+                    <input
+                        type="file"
+                        accept={acceptTypes.join(',')}
+                        className="hidden"
+                        ref={inputRef}
+                        onChange={handleFileChange}
+                        disabled={disabled}
+                    />
+
+                    {isUploaded ? (
+                        <div className="flex flex-col items-center relative w-full px-4">
+                            <p className="upload-dropzone-text line-clamp-1">{(value as File).name}</p>
+                            <button
+                                type="button"
+                                onClick={onRemove}
+                                className="upload-dropzone-remove mt-2"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+                    ) : (
+                        <>
+                            <Icon className="upload-dropzone-icon" />
+                            <p className="upload-dropzone-text">{placeholder}</p>
+                            <p className="upload-dropzone-hint">{hint}</p>
+                        </>
+                    )}
+                </div>
+            </FormControl>
+            <FormMessage />
+        </FormItem>
+    );
+};
+
+export default FileUploader;
