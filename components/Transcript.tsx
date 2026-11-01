@@ -30,55 +30,57 @@ const Transcript = ({ messages, currentMessage, currentUserMessage }: Transcript
 
   if (isEmpty) {
     return (
-      <div className="transcript-empty">
-        <Mic className="size-12 text-[#212a3b] mb-4" />
-        <h2 className="transcript-empty-text"><b>No conversation yet</b></h2>
-        <p className="transcript-empty-hint">
-          Click the mic button above to start talking
-        </p>
-      </div>
+      <section className="transcript-container min-h-[400px]" aria-label="Conversation transcript">
+        <div className="transcript-empty">
+          <Mic className="mb-4 size-12 text-[#212a3b]" aria-hidden="true" />
+          <h2 className="transcript-empty-text">No conversation yet</h2>
+          <p className="transcript-empty-hint">
+            Click the mic button above to start talking
+          </p>
+        </div>
+      </section>
     );
   }
 
   return (
-    <div ref={scrollRef} className="transcript-messages overflow-y-auto pr-2 flex-1">
-      {messages.map((message, index) => (
-        <div
-          key={index}
-          className={`transcript-message ${
-            message.role === 'user' ? 'transcript-message-user' : 'transcript-message-assistant'
-          }`}
-        >
+    <section className="transcript-container min-h-[400px]" aria-label="Conversation transcript">
+      <div ref={scrollRef} className="transcript-messages">
+        {messages.map((message, index) => (
           <div
-            className={`transcript-bubble ${
-              message.role === 'user' ? 'transcript-bubble-user' : 'transcript-bubble-assistant'
+            key={index}
+            className={`transcript-message ${
+              message.role === 'user' ? 'transcript-message-user' : 'transcript-message-assistant'
             }`}
           >
-            {message.content}
+            <div
+              className={`transcript-bubble ${
+                message.role === 'user' ? 'transcript-bubble-user' : 'transcript-bubble-assistant'
+              }`}
+            >
+              {message.content}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
 
-      {/* User Streaming Message */}
-      {currentUserMessage && (
-        <div className="transcript-message transcript-message-user">
-          <div className="transcript-bubble transcript-bubble-user">
-            {currentUserMessage}
-            <span className="transcript-cursor" />
+        {currentUserMessage && (
+          <div className="transcript-message transcript-message-user">
+            <div className="transcript-bubble transcript-bubble-user">
+              {currentUserMessage}
+              <span className="transcript-cursor" aria-hidden="true" />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Assistant Streaming Message */}
-      {currentMessage && (
-        <div className="transcript-message transcript-message-assistant">
-          <div className="transcript-bubble transcript-bubble-assistant">
-            {currentMessage}
-            <span className="transcript-cursor" />
+        {currentMessage && (
+          <div className="transcript-message transcript-message-assistant">
+            <div className="transcript-bubble transcript-bubble-assistant">
+              {currentMessage}
+              <span className="transcript-cursor" aria-hidden="true" />
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </section>
   );
 };
 
