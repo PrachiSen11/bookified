@@ -2,7 +2,7 @@ import HeroSection from '@/components/HeroSection';
 import {getAllBooks} from '@/lib/actions/book.actions';
 import BookCard from '@/components/BookCard';
 import React from 'react';
-
+export const dynamic = 'force-dynamic';
 const Page = async () => {
     const bookResults = await getAllBooks();
     const books =bookResults.success ? bookResults.data ?? []:[];
