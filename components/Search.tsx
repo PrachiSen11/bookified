@@ -13,20 +13,27 @@ const Search = () => {
     const [query, setQuery] = useState(searchParams.get('query') || '');
 
     useEffect(() => {
-        const delayDebounceFn = setTimeout(() => {
-            const params = new URLSearchParams(window.location.search);
+        const syncQueryFromUrl = () => {
+            setQuery(new URLSearchParams(window.location.search).get('query') || '');
+        };
 
-            if (query) {
-                params.set('query', query);
-            } else {
-                params.delete('query');
-            }
+        window.addEventListener('popstate', syncQueryFromUrl);
+        return () => window.removeEventListener('popstate', syncQueryFromUrl);
+    }, []);
 
-            router.push(`${pathname}?${params.toString()}`, { scroll: false });
-        }, 300);
+    const handleQueryChange = (value: string) => {
+        setQuery(value);
 
-        return () => clearTimeout(delayDebounceFn);
-    }, [query, pathname, router]);
+        const params = new URLSearchParams(searchParams.toString());
+        if (value) {
+            params.set('query', value);
+        } else {
+            params.delete('query');
+        }
+
+        const queryString = params.toString();
+        router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
+    };
 
     return (
         <div className="library-search-wrapper">
@@ -39,9 +46,10 @@ const Search = () => {
             <Input
                 type="text"
                 placeholder="Search books by title or author"
+                aria-label="Search books by title or author"
                 className="library-search-input border-none shadow-none focus-visible:ring-0"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => handleQueryChange(e.target.value)}
             />
         </div>
     );
