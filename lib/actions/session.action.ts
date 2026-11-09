@@ -3,23 +3,33 @@
 import {EndSessionResult, StartSessionResult} from "@/types";
 import {connectToDatabase} from "@/database/mongoose";
 import VoiceSession from "@/database/models/voice-session.model";
-import {getCurrentBillingPeriodStart} from "@/lib/subscription-constants";
+import Book from "@/database/models/book.model";
+import {PLAN_LIMITS, getCurrentBillingPeriod} from "@/lib/subscription-constants";
+import {getUserPlan} from "@/lib/subscription.server";
+import {auth} from "@clerk/nextjs/server";
+
 
 export const startVoiceSession = async (clerkId: string, bookId: string): Promise<StartSessionResult> => {
     try {
+        const { userId } = await auth();
+        if (!userId || userId !== clerkId) {
+            return { success: false, error: 'Unauthorized' };
+        }
+
         await connectToDatabase();
 
-        // Limits/Plan to see whether a session is allowed.
-        const { getUserPlan } = await import("@/lib/subscription.server");
-        const { PLAN_LIMITS, getCurrentBillingPeriodStart } = await import("@/lib/subscription-constants");
+        const book = await Book.exists({ _id: bookId, clerkId: userId });
+        if (!book) {
+            return { success: false, error: 'Book not found.' };
+        }
 
         const plan = await getUserPlan();
         const limits = PLAN_LIMITS[plan];
-        const billingPeriodStart = getCurrentBillingPeriodStart();
+        const {start: billingPeriodStart, end: billingPeriodEnd} = getCurrentBillingPeriod();
 
         const sessionCount = await VoiceSession.countDocuments({
             clerkId,
-            billingPeriodStart
+            startedAt: { $gte: billingPeriodStart, $lt: billingPeriodEnd },
         });
 
         if (sessionCount >= limits.maxSessionsPerMonth) {
@@ -54,11 +64,16 @@ export const startVoiceSession = async (clerkId: string, bookId: string): Promis
 
 export const endVoiceSession = async (sessionId: string, durationSeconds: number): Promise<EndSessionResult> => {
     try {
-        await connectToDatabase();
+        const { userId } = await auth();
+        if (!userId) return { success: false, error: 'Unauthorized' };
 
-        const result = await VoiceSession.findByIdAndUpdate(sessionId, {
+        await connectToDatabase();
+        const limits = PLAN_LIMITS[await getUserPlan()];
+        const durationLimitSeconds = limits.maxDurationPerSession * 60;
+
+        const result = await VoiceSession.findOneAndUpdate({ _id: sessionId, clerkId: userId }, {
             endedAt: new Date(),
-            durationSeconds,
+            durationSeconds: Math.min(durationLimitSeconds, Math.max(0, Math.floor(durationSeconds))),
         });
 
         if(!result) return { success: false, error: 'Voice session not found.' }

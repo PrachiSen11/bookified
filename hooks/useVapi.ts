@@ -51,14 +51,13 @@ export function useVapi(book: IBook) {
     const [limitError, setLimitError] = useState<string | null>(null);
     const [isBillingError, setIsBillingError] = useState(false);
     const [maxDurationSeconds, setMaxDurationSeconds] = useState(15 * SECONDS_PER_MINUTE);
+    const maxDurationRef = useRef(15 * SECONDS_PER_MINUTE);
 
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const startTimeRef = useRef<number | null>(null);
     const sessionIdRef = useRef<string | null>(null);
     const isStoppingRef = useRef(false);
 
-    // Keep refs in sync with latest values for use in callbacks
-    // const maxDurationRef = useLatestRef(limits.maxSessionMinutes * 60);
     const durationRef = useLatestRef(duration);
     const voice = book.persona || DEFAULT_VOICE;
 
@@ -79,15 +78,14 @@ export function useVapi(book: IBook) {
                         const newDuration = Math.floor((Date.now() - startTimeRef.current) / TIMER_INTERVAL_MS);
                         setDuration(newDuration);
 
-                        // Check duration limit
-                        // if (newDuration >= maxDurationRef.current) {
-                        //     getVapi().stop();
-                        //     setLimitError(
-                        //         `Session time limit (${Math.floor(
-                        //             maxDurationRef.current / SECONDS_PER_MINUTE,
-                        //         )} minutes) reached. Upgrade your plan for longer sessions.`,
-                        //     );
-                        // }
+                        if (newDuration >= maxDurationRef.current && !isStoppingRef.current) {
+                            isStoppingRef.current = true;
+                            setLimitError(
+                                `Your ${Math.floor(maxDurationRef.current / SECONDS_PER_MINUTE)}-minute session limit has been reached. Upgrade your plan for longer sessions.`,
+                            );
+                            setIsBillingError(true);
+                            getVapi().stop();
+                        }
                     }
                 }, TIMER_INTERVAL_MS);
             },
@@ -210,10 +208,14 @@ export function useVapi(book: IBook) {
         });
 
         return () => {
+            // Read the latest elapsed duration at unmount rather than the initial render value.
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+            const currentDuration = durationRef.current;
+
             // End active session on unmount
             if (sessionIdRef.current) {
                 getVapi().stop();
-                endVoiceSession(sessionIdRef.current, durationRef.current).catch((err) =>
+                endVoiceSession(sessionIdRef.current, currentDuration).catch((err) =>
                     console.error('Failed to end voice session on unmount:', err),
                 );
                 sessionIdRef.current = null;
@@ -224,7 +226,7 @@ export function useVapi(book: IBook) {
             });
             if (timerRef.current) clearInterval(timerRef.current);
         };
-    }, []);
+    }, [durationRef]);
 
     const start = useCallback(async () => {
         if (!userId) {
@@ -241,7 +243,9 @@ export function useVapi(book: IBook) {
             const result = await startVoiceSession(userId, book._id);
 
             if (result.maxDurationMinutes) {
-                setMaxDurationSeconds(result.maxDurationMinutes * SECONDS_PER_MINUTE);
+                const maxSeconds = result.maxDurationMinutes * SECONDS_PER_MINUTE;
+                maxDurationRef.current = maxSeconds;
+                setMaxDurationSeconds(maxSeconds);
             }
 
             if (!result.success) {
@@ -296,11 +300,9 @@ export function useVapi(book: IBook) {
         status === 'thinking' ||
         status === 'speaking';
 
-    // Calculate remaining time
-    // const maxDurationSeconds = limits.maxSessionMinutes * SECONDS_PER_MINUTE;
-    // const remainingSeconds = Math.max(0, maxDurationSeconds - duration);
-    // const showTimeWarning =
-    //     isActive && remainingSeconds <= TIME_WARNING_THRESHOLD && remainingSeconds > 0;
+    const remainingSeconds = Math.max(0, maxDurationSeconds - duration);
+    const showTimeWarning =
+        isActive && remainingSeconds <= TIME_WARNING_THRESHOLD && remainingSeconds > 0;
 
     return {
         status,
@@ -314,10 +316,9 @@ export function useVapi(book: IBook) {
         limitError,
         isBillingError,
         maxDurationSeconds,
+        remainingSeconds,
+        showTimeWarning,
         clearError,
-        // maxDurationSeconds,
-        // remainingSeconds,
-        // showTimeWarning,
     };
 }
 

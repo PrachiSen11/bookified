@@ -196,6 +196,12 @@
   .clerk-subscriptions {
     @apply py-18 min-h-screen max-w-7xl px-5 mx-auto w-full flex flex-col pb-12 items-center container;
   }
+  .pricing-table-wrap {
+    @apply w-full max-w-7xl;
+  }
+  .pricing-table-intro {
+    @apply w-full max-w-2xl text-center mb-10;
+  }
   .page-title {
     @apply !text-3xl font-bold text-center;
   }
