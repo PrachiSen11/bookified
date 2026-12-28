@@ -21,7 +21,7 @@ Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, MongoDB (Mongoose), Clerk, 
    MONGODB_URI=
    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
    CLERK_SECRET_KEY=
-   BLOB_READ_WRITE_TOKEN=
+   bookified_READ_WRITE_TOKEN=
    NEXT_PUBLIC_VAPI_API_KEY=
    NEXT_PUBLIC_ASSISTANT_ID=
    ```
